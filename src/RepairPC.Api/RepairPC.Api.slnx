@@ -3,6 +3,7 @@
     <Project Path="RepairPC.Domain/RepairPC.Domain.csproj" />
   </Folder>
   <Folder Name="/Infrastructure/">
+    <Project Path="RepairPC.DataAccess.Implementation/RepairPC.DataAccess.Implementation.csproj" />
     <Project Path="RepairPC.DataAccess/RepairPC.DataAccess.csproj" />
   </Folder>
   <Project Path="RepairPC.Api/RepairPC.Api.csproj" />
