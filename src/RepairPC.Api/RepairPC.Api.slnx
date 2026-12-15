@@ -1,3 +1,7 @@
 <Solution>
+  <Folder Name="/Domain/">
+    <Project Path="RepairPC.Domain/RepairPC.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Infrastructure/" />
   <Project Path="RepairPC.Api/RepairPC.Api.csproj" />
 </Solution>
