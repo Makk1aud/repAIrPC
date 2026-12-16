@@ -1,0 +1,28 @@
+﻿using MediatR;
+using Microsoft.EntityFrameworkCore;
+using RepairPC.Application.Contracts.Setup;
+using RepairPC.Application.Mapper;
+using RepairPC.DataAccess;
+
+namespace RepairPC.Application.UseCases.Setup.GetSetupById;
+
+public class GetSetupByIdQueryHandler : IRequestHandler<GetSetupByIdQuery, SetupResponse>
+{
+    private readonly IDbContextFactory<RepairPcContext> _dbContextFactory;
+
+    public GetSetupByIdQueryHandler(IDbContextFactory<RepairPcContext> dbContextFactory)
+    {
+        _dbContextFactory = dbContextFactory;
+    }
+
+    public async Task<SetupResponse> Handle(GetSetupByIdQuery setupQuery, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var setup = await dbContext.Setups
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.SetupId == setupQuery.SetupId, cancellationToken)
+            ?? throw new NullReferenceException("Setup not found");
+
+        return setup.ToSetupResponse();
+    }
+}

@@ -6,7 +6,9 @@ public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddServices(this IServiceCollection services, IConfiguration configuration)
     {
-        return services.AddDataAccess(GetDataAccessOptions(configuration));
+        return services
+            .AddDataAccess(GetDataAccessOptions(configuration))
+            .AddApplication();
     }
 
     public static void EnsureDbCreating(this IApplicationBuilder app)

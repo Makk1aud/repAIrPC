@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Application/">
+    <Project Path="RepairPC.Application.Contracts/RepairPC.Application.Contracts.csproj" />
+    <Project Path="RepairPC.Application/RepairPC.Application.csproj" />
+  </Folder>
   <Folder Name="/Domain/">
     <Project Path="RepairPC.Domain/RepairPC.Domain.csproj" />
   </Folder>

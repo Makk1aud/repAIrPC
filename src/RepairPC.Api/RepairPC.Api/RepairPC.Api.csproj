@@ -11,6 +11,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\RepairPC.Application\RepairPC.Application.csproj" />
       <ProjectReference Include="..\RepairPC.DataAccess.Implementation\RepairPC.DataAccess.Implementation.csproj" />
     </ItemGroup>
     

@@ -12,8 +12,8 @@ using RepairPC.DataAccess;
 namespace RepairPC.DataAccess.Migrations;
 
 [DbContext(typeof(RepairPcContext))]
-[Migration("20261216050449_Initial")]
-partial class _20261216050449_Initial
+[Migration("20261216071733_Initial")]
+partial class _20261216071733_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -49,12 +49,15 @@ partial class _20261216050449_Initial
 
                 b.HasKey("RequestId");
 
+                b.HasIndex("SetupId");
+
                 b.ToTable("Requests", "RepairPC");
             });
 
         modelBuilder.Entity("RepairPC.Domain.Entity.Setup", b =>
             {
                 b.Property<Guid>("SetupId")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
                 b.Property<string>("CpuName")
@@ -72,19 +75,15 @@ partial class _20261216050449_Initial
                 b.ToTable("Setups", "RepairPC");
             });
 
-        modelBuilder.Entity("RepairPC.Domain.Entity.Setup", b =>
-            {
-                b.HasOne("RepairPC.Domain.Entity.Request", null)
-                    .WithOne("Setup")
-                    .HasForeignKey("RepairPC.Domain.Entity.Setup", "SetupId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
         modelBuilder.Entity("RepairPC.Domain.Entity.Request", b =>
             {
-                b.Navigation("Setup")
+                b.HasOne("RepairPC.Domain.Entity.Setup", "Setup")
+                    .WithMany()
+                    .HasForeignKey("SetupId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("Setup");
             });
 #pragma warning restore 612, 618
     }

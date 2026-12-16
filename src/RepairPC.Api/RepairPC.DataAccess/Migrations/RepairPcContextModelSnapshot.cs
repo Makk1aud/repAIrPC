@@ -16,7 +16,7 @@ partial class RepairPcContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216050449_Initial";
+    public override string LastMigrationId => "20261216071733_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -51,12 +51,15 @@ partial class RepairPcContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("RequestId");
 
+                b.HasIndex("SetupId");
+
                 b.ToTable("Requests", "RepairPC");
             });
 
         modelBuilder.Entity("RepairPC.Domain.Entity.Setup", b =>
             {
                 b.Property<Guid>("SetupId")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
                 b.Property<string>("CpuName")
@@ -74,19 +77,15 @@ partial class RepairPcContextModelSnapshot : ModelSnapshot
                 b.ToTable("Setups", "RepairPC");
             });
 
-        modelBuilder.Entity("RepairPC.Domain.Entity.Setup", b =>
-            {
-                b.HasOne("RepairPC.Domain.Entity.Request", null)
-                    .WithOne("Setup")
-                    .HasForeignKey("RepairPC.Domain.Entity.Setup", "SetupId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
         modelBuilder.Entity("RepairPC.Domain.Entity.Request", b =>
             {
-                b.Navigation("Setup")
+                b.HasOne("RepairPC.Domain.Entity.Setup", "Setup")
+                    .WithMany()
+                    .HasForeignKey("SetupId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("Setup");
             });
 #pragma warning restore 612, 618
     }

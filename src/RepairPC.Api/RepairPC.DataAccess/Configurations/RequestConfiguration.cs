@@ -17,8 +17,8 @@ internal sealed class RequestConfiguration : IEntityTypeConfiguration<Request>
         
         builder
             .HasOne(x => x.Setup)
-            .WithOne()
-            .HasForeignKey<Setup>(x => x.SetupId)
+            .WithMany()
+            .HasForeignKey(x => x.SetupId)
             .IsRequired();
     }
 }
