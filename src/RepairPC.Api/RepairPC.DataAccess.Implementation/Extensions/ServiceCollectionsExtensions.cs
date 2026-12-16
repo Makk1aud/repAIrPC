@@ -1,15 +1,15 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+using RepairPC.DataAccess;
+using RepairPC.DataAccess.Implementation;
 
-namespace RepairPC.DataAccess.Implementation.Extensions;
+namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionsExtensions
 {
-    public static IServiceCollection AddDataAccess(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddDataAccess(this IServiceCollection services, DataAccessOptions options)
     {
         return services
-            .AddDbContextFactory<RepairPcContext>(x => x.UseNpgsql(connectionString));
+            .AddDbContextFactory<RepairPcContext>(x => x.UseNpgsql(options.ConnectionString));
     }
     
     public static void MigrateDatabase(this IServiceScope scope)
