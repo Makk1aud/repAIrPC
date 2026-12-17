@@ -6,7 +6,7 @@ using RepairPC.DataAccess;
 
 namespace RepairPC.Application.UseCases.Setup.GetSetupById;
 
-public class GetSetupByIdQueryHandler : IRequestHandler<GetSetupByIdQuery, SetupResponse>
+internal sealed class GetSetupByIdQueryHandler : IRequestHandler<GetSetupByIdQuery, SetupResponse>
 {
     private readonly IDbContextFactory<RepairPcContext> _dbContextFactory;
 
