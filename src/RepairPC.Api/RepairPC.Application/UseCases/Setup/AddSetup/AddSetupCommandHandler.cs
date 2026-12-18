@@ -6,7 +6,7 @@ using RepairPC.DataAccess;
 
 namespace RepairPC.Application.UseCases.Setup.AddSetup;
 
-internal sealed class AddSetupCommandHandler : IRequestHandler<AddSetupCommand, SetupResponse>
+internal sealed class AddSetupCommandHandler : IRequestHandler<AddSetupCommand, SetupForResponse>
 {
     private readonly IDbContextFactory<RepairPcContext> _dbContextFactory;
 
@@ -15,7 +15,7 @@ internal sealed class AddSetupCommandHandler : IRequestHandler<AddSetupCommand, 
         _dbContextFactory = dbContextFactory;
     }
 
-    public async Task<SetupResponse> Handle(AddSetupCommand request, CancellationToken cancellationToken)
+    public async Task<SetupForResponse> Handle(AddSetupCommand request, CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var setup = request.SetupForManipulation.ToSetup();

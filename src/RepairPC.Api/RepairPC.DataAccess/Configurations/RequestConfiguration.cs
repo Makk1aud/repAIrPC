@@ -10,7 +10,7 @@ internal sealed class RequestConfiguration : IEntityTypeConfiguration<Request>
     {
         builder.ToTable(Constants.TableNames.Request);
         builder.HasKey(x => x.RequestId);
-        
+
         builder.Property(x => x.CreationDate).IsRequired();
         builder.Property(x => x.QuestionBody).IsRequired().HasMaxLength(1000);
         builder.Property(x => x.AnswerBody).IsRequired(false).HasMaxLength(2000);

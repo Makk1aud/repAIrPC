@@ -2,7 +2,7 @@
 
 namespace RepairPC.Application.Contracts.Request;
 
-public record RequestResponse()
+public record RequestForResponse()
 {
     public Guid RequestId { get; set; }
     
@@ -12,5 +12,5 @@ public record RequestResponse()
     
     public string? AnswerBody { get; set; }
     
-    public SetupResponse? SetupResponse { get; set; }
+    public SetupForResponse? SetupResponse { get; set; }
 }

@@ -6,7 +6,7 @@ using RepairPC.DataAccess;
 
 namespace RepairPC.Application.UseCases.Setup.GetListOfSetups;
 
-internal sealed class GetListOfSetupsQueryHandler : IRequestHandler<GetListOfSetupsQuery, IReadOnlyCollection<SetupResponse>>
+internal sealed class GetListOfSetupsQueryHandler : IRequestHandler<GetListOfSetupsQuery, IReadOnlyCollection<SetupForResponse>>
 {
     private readonly IDbContextFactory<RepairPcContext> _dbContextFactory;
 
@@ -16,7 +16,7 @@ internal sealed class GetListOfSetupsQueryHandler : IRequestHandler<GetListOfSet
     }
 
 
-    public async Task<IReadOnlyCollection<SetupResponse>> Handle(GetListOfSetupsQuery request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<SetupForResponse>> Handle(GetListOfSetupsQuery request, CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var listOfSetups = await dbContext.Setups

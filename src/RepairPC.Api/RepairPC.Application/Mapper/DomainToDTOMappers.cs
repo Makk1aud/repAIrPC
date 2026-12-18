@@ -8,8 +8,8 @@ public static class DomainToDtoMappers
 {
     extension(Setup setup)
     {
-        public SetupResponse ToSetupResponse() =>
-            new SetupResponse(setup.SetupId, setup.GpuName, setup.CpuName);
+        public SetupForResponse ToSetupResponse() =>
+            new SetupForResponse(setup.SetupId, setup.GpuName, setup.CpuName);
     }
 
     extension(SetupForManipulation setupForManipulation)
@@ -27,5 +27,32 @@ public static class DomainToDtoMappers
             updatingSetup.CpuName = setupForManipulation.CpuName;
             return updatingSetup;
         }
+    }
+
+
+    public static RequestForResponse ToRequestResponse(this Request request) =>
+        new RequestForResponse()
+        {
+            RequestId = request.RequestId,
+            CreationDate = request.CreationDate,
+            QuestionBody = request.QuestionBody,
+            AnswerBody = request.AnswerBody,
+            SetupResponse = request.Setup.ToSetupResponse()
+        };
+
+    public static Request ToRequest(this RequestForCreation requestForCreation) =>
+        new Request()
+        {
+            QuestionBody = requestForCreation.QuestionBody,
+            AnswerBody = requestForCreation.AnswerBody,
+            SetupId = requestForCreation.SetupId
+        };
+
+    public static Request ToRequest(this RequestForUpdate requestForUpdate, Request updatingRequest)
+    {
+        updatingRequest.QuestionBody = requestForUpdate.QuestionBody;
+        updatingRequest.AnswerBody = requestForUpdate.AnswerBody;
+        updatingRequest.SetupId = requestForUpdate.SetupId;
+        return updatingRequest;
     }
 }
