@@ -45,6 +45,7 @@ public static class DomainToDtoMappers
         {
             QuestionBody = requestForCreation.QuestionBody,
             AnswerBody = requestForCreation.AnswerBody,
+            CreationDate = requestForCreation.CreationDate,
             SetupId = requestForCreation.SetupId
         };
 

@@ -20,7 +20,9 @@ internal sealed class GetRequestByIdQueryHandler : IRequestHandler<GetRequestByI
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
         var requestById =
-            await dbContext.Requests.SingleOrDefaultAsync(x => x.RequestId == request.ReqeustId, cancellationToken)
+            await dbContext.Requests
+                .Include(x => x.Setup)
+                .SingleOrDefaultAsync(x => x.RequestId == request.ReqeustId, cancellationToken)
             ?? throw new Exception($"request with id {request.ReqeustId} was not found");
 
         return requestById.ToRequestResponse();

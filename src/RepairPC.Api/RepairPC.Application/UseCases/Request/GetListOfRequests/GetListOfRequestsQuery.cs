@@ -3,5 +3,5 @@ using RepairPC.Application.Contracts.Request;
 
 namespace RepairPC.Application.UseCases.Request.GetListOfRequests;
 
-public class GetListOfRequestsQuery : IRequest<IReadOnlyCollection<RequestForResponse>>, IRequest
+public class GetListOfRequestsQuery : IRequest<IReadOnlyCollection<RequestForResponse>>
 { }

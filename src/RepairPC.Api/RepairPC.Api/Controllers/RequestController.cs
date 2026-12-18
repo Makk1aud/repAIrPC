@@ -1,0 +1,61 @@
+﻿using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using RepairPC.Application.Contracts.Request;
+using RepairPC.Application.UseCases.Request.AddRequestCommand;
+using RepairPC.Application.UseCases.Request.DeleteRequestCommand;
+using RepairPC.Application.UseCases.Request.GetListOfRequests;
+using RepairPC.Application.UseCases.Request.GetRequestByIdQuery;
+using RepairPC.Application.UseCases.Request.UpdateRequestCommand;
+
+namespace RepairPC.Api.Controllers;
+
+
+[ApiController]
+[Route("api/v1/[controller]")]
+public class RequestController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public RequestController(ISender sender)
+    {
+        _sender = sender;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetListOfRequests(CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(new GetListOfRequestsQuery(), cancellationToken));
+    }
+
+    [HttpGet("{requestId}")]
+    public async Task<IActionResult> GetRequestById([FromRoute] Guid requestId, CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(new GetRequestByIdQuery() { ReqeustId = requestId }, cancellationToken));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AddRequest([FromBody] RequestForCreation requestForCreation,
+        CancellationToken cancellationToken)
+    {
+        var createdRequest = await _sender.Send(new AddRequestCommand(){RequestForCreation =  requestForCreation}, cancellationToken);
+        return CreatedAtAction(nameof(GetRequestById), new {requestId = createdRequest.RequestId}, createdRequest);
+    }
+
+    [HttpPut("{requestId}")]
+    public async Task<IActionResult> UpdateRequest(
+        [FromRoute] Guid requestId,
+        [FromBody] RequestForUpdate requestForUpdate,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(
+            new UpdateRequestCommand(){ReqeustId = requestId, RequestForUpdate = requestForUpdate},
+            cancellationToken));
+    }
+
+    [HttpDelete("{requestId}")]
+    public async Task<IActionResult> DeleteRequest([FromRoute] Guid requestId, CancellationToken cancellationToken)
+    {
+        await _sender.Send(new DeleteRequestCommand() { ReqeustId = requestId }, cancellationToken);
+        return NoContent();
+    }
+}

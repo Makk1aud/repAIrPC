@@ -22,6 +22,7 @@ internal sealed class GetListOfRequestsQueryHandler : IRequestHandler<GetListOfR
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         
         var listOfRequests = await dbContext.Requests
+            .Include(x => x.Setup)
             .Select(x => x.ToRequestResponse())
             .ToListAsync(cancellationToken);
         

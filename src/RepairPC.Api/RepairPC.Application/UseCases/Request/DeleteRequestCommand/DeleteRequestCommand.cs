@@ -4,5 +4,5 @@ namespace RepairPC.Application.UseCases.Request.DeleteRequestCommand;
 
 public class DeleteRequestCommand : IRequest
 {
-    public Guid ReqeustId { get; set; }
+    public required Guid ReqeustId { get; set; }
 }

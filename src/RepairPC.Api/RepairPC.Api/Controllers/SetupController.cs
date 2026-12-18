@@ -10,7 +10,7 @@ using RepairPC.Application.UseCases.Setup.UpdateSetup;
 namespace RepairPC.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 public class SetupController : ControllerBase
 {
     private readonly ISender _sender;

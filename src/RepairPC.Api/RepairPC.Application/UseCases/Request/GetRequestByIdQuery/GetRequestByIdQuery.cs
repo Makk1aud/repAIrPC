@@ -5,5 +5,5 @@ namespace RepairPC.Application.UseCases.Request.GetRequestByIdQuery;
 
 public class GetRequestByIdQuery : IRequest<RequestForResponse>
 {
-    public Guid ReqeustId { get; set; }
+    public required Guid ReqeustId { get; set; }
 }
