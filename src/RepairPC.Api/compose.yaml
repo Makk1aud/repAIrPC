@@ -1,0 +1,65 @@
+services:
+  repairpc.api:
+    image: repairpc.api
+    container_name: Repair-PC
+    restart: always
+    ports:
+      - "5001:8080"
+    build:
+      context: .
+      dockerfile: RepairPC.Api/Dockerfile
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+        restart: true
+      minio:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      DataAccess__ConnectionString: "Host=postgres-db;Port=5432;Database=RepairPC;Username=postgres;Password=1234"
+      Minio__Bucket: "repairpc"
+      Minio__Endpoint: minio:9000
+      Minio__AccessKey: "repairpc"
+      Minio__SecretKey: "12341234"
+      Minio__Secure: "false"
+
+  postgres-db:
+    image: postgres:17
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: "RepairPC"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "1234"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data/pgdata
+
+  minio:
+    image: bitnamilegacy/minio:2025.7.23
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_BROWSER: "on"
+      MINIO_ROOT_USER: "repairpc"
+      MINIO_ROOT_PASSWORD: "12341234"
+      MINIO_DEFAULT_BUCKETS: "repairpc"
+    healthcheck:
+      test: ["CMD-SHELL", 'mc stat "local/$${MINIO_DEFAULT_BUCKETS}" > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    volumes:
+      - minio_data:/bitnami/minio/data
+
+volumes:
+  minio_data:

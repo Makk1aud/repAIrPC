@@ -34,10 +34,20 @@ public class RequestController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddRequest([FromBody] RequestForCreation requestForCreation,
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> AddRequest(
+        [FromForm] RequestForCreation requestForCreation,
+        [FromForm] IFormFileCollection? files,
         CancellationToken cancellationToken)
     {
-        var createdRequest = await _sender.Send(new AddRequestCommand(){RequestForCreation =  requestForCreation}, cancellationToken);
+        if (ValidateFiles(files))
+            throw new Exception("Files count could be <= 3");
+        
+        var createdRequest = await _sender.Send(new AddRequestCommand()
+        {
+            RequestForCreation =  requestForCreation,
+            Files = files 
+        }, cancellationToken);
         return CreatedAtAction(nameof(GetRequestById), new {requestId = createdRequest.RequestId}, createdRequest);
     }
 
@@ -58,4 +68,7 @@ public class RequestController : ControllerBase
         await _sender.Send(new DeleteRequestCommand() { ReqeustId = requestId }, cancellationToken);
         return NoContent();
     }
+
+    private static bool ValidateFiles(IReadOnlyCollection<IFormFile>? files) =>
+        files?.Count > 3; //&& files.All(x => x.ContentType.Equals());
 }

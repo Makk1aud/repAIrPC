@@ -1,14 +1,19 @@
 <Solution>
   <Folder Name="/Application/">
     <Project Path="RepairPC.Application.Contracts/RepairPC.Application.Contracts.csproj" />
+    <Project Path="RepairPC.Application.Interfaces/RepairPC.Application.Interfaces.csproj" />
     <Project Path="RepairPC.Application/RepairPC.Application.csproj" />
   </Folder>
   <Folder Name="/Domain/">
     <Project Path="RepairPC.Domain/RepairPC.Domain.csproj" />
   </Folder>
   <Folder Name="/Infrastructure/">
-    <Project Path="RepairPC.DataAccess.Implementation/RepairPC.DataAccess.Implementation.csproj" />
     <Project Path="RepairPC.DataAccess/RepairPC.DataAccess.csproj" />
+    <Project Path="RepairPC.Infrastructure/RepairPC.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="compose.yaml" />
   </Folder>
   <Project Path="RepairPC.Api/RepairPC.Api.csproj" />
+  <Project Path="RepairPC.RequestProcessingService/RepairPC.RequestProcessingService.csproj" />
 </Solution>

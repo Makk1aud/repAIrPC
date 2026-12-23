@@ -1,0 +1,8 @@
+﻿namespace RepairPC.Application.Interfaces;
+
+public interface IFileStorageService
+{
+    public Task UploadFileAsync(string requestId, string fileName, Stream fileStream, CancellationToken cancellationToken);
+    
+    public Task DownloadFileAsync(string requestId, string fileName, Stream destination, CancellationToken cancellationToken);
+}
