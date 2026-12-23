@@ -63,6 +63,34 @@ internal sealed class MinioFileStorageService : IFileStorageService
         }
     }
 
+    public async Task<IReadOnlyCollection<string>> GetPresignedUrlsFromFolderAsync(string requestId, CancellationToken cancellationToken)
+    {
+        var args = new ListObjectsArgs()
+            .WithBucket(_minioOptions.Bucket)
+            .WithPrefix($"{requestId}/")
+            .WithRecursive(true);
+
+        var urls = new List<string>();
+
+        await foreach (var item in _minioClient.ListObjectsEnumAsync(args, cancellationToken))
+        {
+            if (item.IsDir)
+                continue;
+
+            var presignedArgs = new PresignedGetObjectArgs()
+                .WithBucket(_minioOptions.Bucket)
+                .WithObject(item.Key)
+                .WithExpiry(300);
+
+            var url = await _minioClient
+                .PresignedGetObjectAsync(presignedArgs);
+
+            urls.Add(url);
+        }
+
+        return urls;
+    }
+
     private async Task<bool> IsFileExistAsync(string fileName, CancellationToken cancellationToken)
     {
         try

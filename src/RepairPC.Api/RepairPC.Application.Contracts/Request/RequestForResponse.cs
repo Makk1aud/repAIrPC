@@ -7,6 +7,10 @@ public record RequestForResponse()
     public Guid RequestId { get; set; }
     
     public DateTime CreationDate { get; set; }
+
+    public required string Status { get; init; }
+
+    public DateTime? AnswerDate { get; init; }
     
     public required string QuestionBody {get;set;}
     
