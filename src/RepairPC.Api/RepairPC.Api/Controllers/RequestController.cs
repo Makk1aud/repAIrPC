@@ -6,6 +6,7 @@ using RepairPC.Application.UseCases.Request.DeleteRequestCommand;
 using RepairPC.Application.UseCases.Request.GetListOfRequests;
 using RepairPC.Application.UseCases.Request.GetRequestByIdQuery;
 using RepairPC.Application.UseCases.Request.UpdateRequestCommand;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Api.Controllers;
 
@@ -40,8 +41,8 @@ public class RequestController : ControllerBase
         [FromForm] IFormFileCollection? files,
         CancellationToken cancellationToken)
     {
-        if (ValidateFiles(files))
-            throw new Exception("Files count could be <= 3");
+        if (files?.Count > 3)
+            throw new RequestValidationException("A request can contain at most three files.");
         
         var createdRequest = await _sender.Send(new AddRequestCommand()
         {
@@ -69,6 +70,4 @@ public class RequestController : ControllerBase
         return NoContent();
     }
 
-    private static bool ValidateFiles(IReadOnlyCollection<IFormFile>? files) =>
-        files?.Count > 3; //&& files.All(x => x.ContentType.Equals());
 }

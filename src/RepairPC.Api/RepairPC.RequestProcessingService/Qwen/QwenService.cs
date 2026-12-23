@@ -1,42 +1,52 @@
 ﻿using Microsoft.Extensions.Options;
+using System.Text.Json;
 using RepairPC.RequestProcessingService.Interfaces;
 using RepairPC.RequestProcessingService.Qwen.Entities;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.RequestProcessingService.Qwen;
 
-internal sealed class QwenService : IQuestionProcessingService
+internal sealed class QwenService(
+    IOptions<QwenOptions> options,
+    HttpClient httpClient,
+    ILogger<QwenService> logger) : IQuestionProcessingService
 {
-    private readonly HttpClient _httpClient;
-    private readonly QwenOptions _options;
-    
-    public QwenService(IOptions<QwenOptions> options, HttpClient httpClient)
-    {
-        _httpClient = httpClient;
-        _options = options.Value;
-    }
-
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+
         try
         {
-            using var response = await _httpClient.GetAsync(
-                "/health", cancellationToken);
+            using var response = await httpClient.GetAsync("/health", timeout.Token);
 
             if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Qwen health check returned HTTP {StatusCode}", (int)response.StatusCode);
                 return false;
+            }
 
-            var result = await response.Content
-                .ReadFromJsonAsync<HealthResponse>(cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<HealthResponse>(timeout.Token);
+            if (result?.IsSuccess == true)
+                return true;
 
-            return (bool)result?.IsSuccess;
+            logger.LogWarning("Qwen health check did not report a ready model");
+            return false;
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            logger.LogWarning("Qwen health check failed with {HttpRequestError}", ex.HttpRequestError);
+            return false;
+        }
+        catch (JsonException)
+        {
+            logger.LogWarning("Qwen health check returned invalid JSON");
             return false;
         }
         catch (OperationCanceledException)
             when (!cancellationToken.IsCancellationRequested)
         {
+            logger.LogWarning("Qwen health check timed out");
             return false;
         }
     }
@@ -57,29 +67,33 @@ internal sealed class QwenService : IQuestionProcessingService
 
         var request = new ChatRequest
         {
-            Model = _options.ModelName,
+            Model = options.Value.ModelName,
             Messages =
             [
                 new ChatMessage("user", content)
             ]
         };
 
-        using var response = await _httpClient.PostAsJsonAsync(
-            "/v1/chat/completions",
-            request,
-            cancellationToken);
+        try
+        {
+            using var response = await httpClient.PostAsJsonAsync(
+                "/v1/chat/completions", request, cancellationToken);
+            response.EnsureSuccessStatusCode();
 
-        response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
+            var answer = result?.Choices?.FirstOrDefault()?.Message?.Content;
+            if (string.IsNullOrWhiteSpace(answer))
+                throw new DependencyUnavailableException("Qwen returned an empty response.");
 
-        var result = await response.Content
-            .ReadFromJsonAsync<ChatResponse>(cancellationToken);
-
-        var answer = result?.Choices?.FirstOrDefault()?.Message?.Content;
-
-        if (string.IsNullOrWhiteSpace(answer))
-            throw new InvalidOperationException(
-                "Qwen returned an empty response.");
-
-        return answer;
+            return answer;
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new DependencyUnavailableException("Qwen completion timed out.", ex);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            throw new DependencyUnavailableException("Qwen completion failed.", ex);
+        }
     }
 }

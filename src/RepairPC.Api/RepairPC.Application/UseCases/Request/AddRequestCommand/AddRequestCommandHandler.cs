@@ -5,6 +5,7 @@ using RepairPC.Application.Contracts.Request;
 using RepairPC.Application.Interfaces;
 using RepairPC.Application.Mapper;
 using RepairPC.DataAccess;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Application.UseCases.Request.AddRequestCommand;
 
@@ -24,28 +25,20 @@ internal sealed class AddRequestCommandHandler : IRequestHandler<AddRequestComma
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        try
-        {
-            var setup = await dbContext.Setups
-                            .SingleOrDefaultAsync(x => x.SetupId == request.RequestForCreation.SetupId, cancellationToken)
-                        ?? throw new Exception($"Setup with id {request.RequestForCreation.SetupId} was not found");
-            
-            var requestForCreation = request.RequestForCreation.ToRequest();
-            
-            var createdRequest = await dbContext.Requests.AddAsync(requestForCreation, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            
-            if(request.Files is not null)
-                await UploadFilesToStorage(createdRequest.Entity.RequestId, request.Files, cancellationToken);
-            
-            await transaction.CommitAsync(cancellationToken);
-            return requestForCreation.ToRequestResponse();
-        }
-        catch (Exception e)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
+        var setup = await dbContext.Setups
+            .SingleOrDefaultAsync(x => x.SetupId == request.RequestForCreation.SetupId, cancellationToken)
+            ?? throw new NotFoundException($"Setup with id {request.RequestForCreation.SetupId} was not found");
+
+        var requestForCreation = request.RequestForCreation.ToRequest();
+
+        var createdRequest = await dbContext.Requests.AddAsync(requestForCreation, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (request.Files is not null)
+            await UploadFilesToStorage(createdRequest.Entity.RequestId, request.Files, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return requestForCreation.ToRequestResponse();
     }
 
     private async Task UploadFilesToStorage(Guid requestId, IFormFileCollection files, CancellationToken cancellationToken)

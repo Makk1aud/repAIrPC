@@ -19,12 +19,11 @@ public static class ServiceCollectionsExtensions
 
     private static IServiceCollection AddMinio(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<MinioOptions>(options => configuration.GetSection(MinioOptions.SectionName).Bind(options));
-        
-        var minioOptions = configuration.GetSection(MinioOptions.SectionName).Get<MinioOptions>()
-                           ?? throw new Exception("Could not find configuration section Name: " + DataAccessOptions.DataAccessSectionName);
-        
-        
+        var section = configuration.GetRequiredSection(MinioOptions.SectionName);
+        var minioOptions = section.Get<MinioOptions>()
+                           ?? throw new InvalidOperationException($"Invalid configuration section '{MinioOptions.SectionName}'.");
+        services.Configure<MinioOptions>(options => section.Bind(options));
+
         services.AddMinio(configureClient => 
             configureClient
                 .WithEndpoint(minioOptions.Endpoint)
@@ -38,8 +37,8 @@ public static class ServiceCollectionsExtensions
     
     //TODO: Перенести работу с options в shared проект, где будут храниться все options и проверка на их получение 
     private static DataAccessOptions GetDataAccessOptions(IConfiguration configuration) =>
-        configuration.GetSection(DataAccessOptions.DataAccessSectionName).Get<DataAccessOptions>()
-        ?? throw new Exception("Could not find configuration section Name: " + DataAccessOptions.DataAccessSectionName);
+        configuration.GetRequiredSection(DataAccessOptions.DataAccessSectionName).Get<DataAccessOptions>()
+        ?? throw new InvalidOperationException($"Invalid configuration section '{DataAccessOptions.DataAccessSectionName}'.");
     
     public static void MigrateDatabase(this IServiceScope scope)
     {

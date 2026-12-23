@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RepairPC.Application.Contracts.Request;
 using RepairPC.Application.Mapper;
 using RepairPC.DataAccess;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Application.UseCases.Request.GetRequestByIdQuery;
 
@@ -23,7 +24,7 @@ internal sealed class GetRequestByIdQueryHandler : IRequestHandler<GetRequestByI
             await dbContext.Requests
                 .Include(x => x.Setup)
                 .SingleOrDefaultAsync(x => x.RequestId == request.ReqeustId, cancellationToken)
-            ?? throw new Exception($"request with id {request.ReqeustId} was not found");
+            ?? throw new NotFoundException($"Request with id {request.ReqeustId} was not found");
 
         return requestById.ToRequestResponse();
     }

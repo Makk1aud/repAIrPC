@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RepairPC.Application.Contracts.Setup;
 using RepairPC.Application.Mapper;
 using RepairPC.DataAccess;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Application.UseCases.Setup.GetSetupById;
 
@@ -21,7 +22,7 @@ internal sealed class GetSetupByIdQueryHandler : IRequestHandler<GetSetupByIdQue
         var setup = await dbContext.Setups
             .AsNoTracking()
             .SingleOrDefaultAsync(x => x.SetupId == setupQuery.SetupId, cancellationToken)
-            ?? throw new NullReferenceException("Setup not found");
+            ?? throw new NotFoundException($"Setup with id {setupQuery.SetupId} was not found");
 
         return setup.ToSetupResponse();
     }

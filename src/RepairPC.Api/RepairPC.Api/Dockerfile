@@ -7,6 +7,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["RepairPC.Shared/RepairPC.Shared.csproj", "RepairPC.Shared/"]
 COPY ["RepairPC.Api/RepairPC.Api.csproj", "RepairPC.Api/"]
 COPY ["RepairPC.Domain/RepairPC.Domain.csproj", "RepairPC.Domain/"]
 COPY ["RepairPC.Application.Contracts/RepairPC.Application.Contracts.csproj", "RepairPC.Application.Contracts/"]

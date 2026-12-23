@@ -2,7 +2,7 @@
 
 public class HealthResponse
 {
-    public string Status { get; init; }
+    public string? Status { get; init; }
     
-    public bool IsSuccess => Status.Equals("ok", StringComparison.InvariantCultureIgnoreCase);
+    public bool IsSuccess => string.Equals(Status, "ok", StringComparison.OrdinalIgnoreCase);
 }

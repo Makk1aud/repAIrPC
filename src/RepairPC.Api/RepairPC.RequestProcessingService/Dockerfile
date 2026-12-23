@@ -5,6 +5,8 @@ WORKDIR /app
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["RepairPC.Shared/RepairPC.Shared.csproj", "RepairPC.Shared/"]
+COPY ["RepairPC.Domain/RepairPC.Domain.csproj", "RepairPC.Domain/"]
 COPY ["RepairPC.RequestProcessingService/RepairPC.RequestProcessingService.csproj", "RepairPC.RequestProcessingService/"]
 RUN dotnet restore "RepairPC.RequestProcessingService/RepairPC.RequestProcessingService.csproj"
 COPY . .

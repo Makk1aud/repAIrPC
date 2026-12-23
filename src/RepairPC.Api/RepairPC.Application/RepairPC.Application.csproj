@@ -17,6 +17,7 @@
       <ProjectReference Include="..\RepairPC.Application.Contracts\RepairPC.Application.Contracts.csproj" />
       <ProjectReference Include="..\RepairPC.Application.Interfaces\RepairPC.Application.Interfaces.csproj" />
       <ProjectReference Include="..\RepairPC.DataAccess\RepairPC.DataAccess.csproj" />
+      <ProjectReference Include="..\RepairPC.Shared\RepairPC.Shared.csproj" />
     </ItemGroup>
 
 </Project>

@@ -16,4 +16,5 @@
   </Folder>
   <Project Path="RepairPC.Api/RepairPC.Api.csproj" />
   <Project Path="RepairPC.RequestProcessingService/RepairPC.RequestProcessingService.csproj" />
+  <Project Path="RepairPC.Shared/RepairPC.Shared.csproj" />
 </Solution>

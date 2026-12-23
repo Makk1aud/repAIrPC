@@ -1,9 +1,9 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using Minio;
 using Minio.DataModel.Args;
 using Minio.Exceptions;
 using RepairPC.Application.Interfaces;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Infrastructure.Minio;
 
@@ -20,12 +20,12 @@ internal sealed class MinioFileStorageService : IFileStorageService
 
     public async Task UploadFileAsync(string requestId, string fileName, Stream fileStream, CancellationToken cancellationToken)
     {
-        var fullFilePath = CreateMinioFullPath(requestId, fileName);
-        if (await IsFileExistAsync(fullFilePath, cancellationToken))
-            throw new Exception("File is already uploaded");
-
         try
         {
+            var fullFilePath = CreateMinioFullPath(requestId, fileName);
+            if (await FileExistsAsync(fullFilePath, cancellationToken))
+                throw new ConflictException("The file already exists.");
+
             var putObjectArgs = new PutObjectArgs()
                 .WithBucket(_minioOptions.Bucket)
                 .WithObject(fullFilePath)
@@ -34,32 +34,31 @@ internal sealed class MinioFileStorageService : IFileStorageService
             
             await _minioClient.PutObjectAsync(putObjectArgs, cancellationToken);
         }
-        catch (Exception e)
+        catch (Exception ex) when (IsStorageFailure(ex, cancellationToken))
         {
-            throw;
+            throw new DependencyUnavailableException("File storage failed to upload the file.", ex);
         }
-        
     }
 
     public async Task DownloadFileAsync(string requestId, string fileName, Stream destination, CancellationToken cancellationToken)
     {
-        var fullFilePath = CreateMinioFullPath(requestId, fileName);
-        if (!await IsFileExistAsync(fullFilePath, cancellationToken))
-            throw new Exception("File is already uploaded");
-        
         try
         {
             var getObjectArgs = new GetObjectArgs()
                 .WithBucket(_minioOptions.Bucket)
-                .WithObject(fullFilePath)
+                .WithObject(CreateMinioFullPath(requestId, fileName))
                 .WithCallbackStream((stream, ct) =>
                     stream.CopyToAsync(destination, ct));
             
             await _minioClient.GetObjectAsync(getObjectArgs, cancellationToken);
         }
-        catch (Exception e)
+        catch (ObjectNotFoundException)
         {
-            throw;
+            throw new NotFoundException("The file was not found.");
+        }
+        catch (Exception ex) when (IsStorageFailure(ex, cancellationToken))
+        {
+            throw new DependencyUnavailableException("File storage failed to download the file.", ex);
         }
     }
 
@@ -72,26 +71,35 @@ internal sealed class MinioFileStorageService : IFileStorageService
 
         var urls = new List<string>();
 
-        await foreach (var item in _minioClient.ListObjectsEnumAsync(args, cancellationToken))
+        try
         {
-            if (item.IsDir)
-                continue;
+            await foreach (var item in _minioClient.ListObjectsEnumAsync(args, cancellationToken))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (item.IsDir)
+                    continue;
 
-            var presignedArgs = new PresignedGetObjectArgs()
-                .WithBucket(_minioOptions.Bucket)
-                .WithObject(item.Key)
-                .WithExpiry(300);
+                var presignedArgs = new PresignedGetObjectArgs()
+                    .WithBucket(_minioOptions.Bucket)
+                    .WithObject(item.Key)
+                    .WithExpiry(300);
 
-            var url = await _minioClient
-                .PresignedGetObjectAsync(presignedArgs);
-
-            urls.Add(url);
+                urls.Add(await _minioClient.PresignedGetObjectAsync(presignedArgs));
+            }
+        }
+        catch (Exception ex) when (IsStorageFailure(ex, cancellationToken))
+        {
+            throw new DependencyUnavailableException("File storage failed to provide attachment links.", ex);
         }
 
         return urls;
     }
 
-    private async Task<bool> IsFileExistAsync(string fileName, CancellationToken cancellationToken)
+    private static bool IsStorageFailure(Exception exception, CancellationToken cancellationToken) =>
+        exception is MinioException or HttpRequestException or TimeoutException ||
+        exception is OperationCanceledException && !cancellationToken.IsCancellationRequested;
+
+    private async Task<bool> FileExistsAsync(string fileName, CancellationToken cancellationToken)
     {
         try
         {
@@ -102,7 +110,7 @@ internal sealed class MinioFileStorageService : IFileStorageService
             await _minioClient.StatObjectAsync(statObjectArgs, cancellationToken);
             return true;
         }
-        catch (MinioException e)
+        catch (ObjectNotFoundException)
         {
             return false;
         }
