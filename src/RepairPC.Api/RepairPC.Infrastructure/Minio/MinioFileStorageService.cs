@@ -118,4 +118,9 @@ internal sealed class MinioFileStorageService : IFileStorageService
 
     private static string CreateMinioFullPath(string requestId, string fileName) =>
         $"{requestId}/{fileName}";
+
+    public void Dispose()
+    {
+        _minioClient.Dispose();
+    }
 }

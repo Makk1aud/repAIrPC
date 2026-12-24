@@ -7,6 +7,9 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["RepairPC.Shared/RepairPC.Shared.csproj", "RepairPC.Shared/"]
 COPY ["RepairPC.Domain/RepairPC.Domain.csproj", "RepairPC.Domain/"]
+COPY ["RepairPC.Application.Interfaces/RepairPC.Application.Interfaces.csproj", "RepairPC.Application.Interfaces/"]
+COPY ["RepairPC.DataAccess/RepairPC.DataAccess.csproj", "RepairPC.DataAccess/"]
+COPY ["RepairPC.Infrastructure/RepairPC.Infrastructure.csproj", "RepairPC.Infrastructure/"]
 COPY ["RepairPC.RequestProcessingService/RepairPC.RequestProcessingService.csproj", "RepairPC.RequestProcessingService/"]
 RUN dotnet restore "RepairPC.RequestProcessingService/RepairPC.RequestProcessingService.csproj"
 COPY . .

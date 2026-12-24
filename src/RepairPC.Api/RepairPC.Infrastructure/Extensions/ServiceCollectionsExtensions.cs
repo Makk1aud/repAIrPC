@@ -13,11 +13,16 @@ public static class ServiceCollectionsExtensions
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         return services
-            .AddDbContextFactory<RepairPcContext>(x => x.UseNpgsql(GetDataAccessOptions(configuration).ConnectionString))
-            .AddMinio(configuration);
+            .AddDataAccess(configuration)
+            .AddFileStorageService(configuration);
     }
+    
+    
+    public static IServiceCollection AddDataAccess(this IServiceCollection services, IConfiguration configuration) =>
+        services
+            .AddDbContextFactory<RepairPcContext>(x => x.UseNpgsql(GetDataAccessOptions(configuration).ConnectionString));
 
-    private static IServiceCollection AddMinio(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddFileStorageService(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetRequiredSection(MinioOptions.SectionName);
         var minioOptions = section.Get<MinioOptions>()

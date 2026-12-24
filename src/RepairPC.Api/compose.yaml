@@ -1,3 +1,13 @@
+x-storage: &storage
+  DataAccess__ConnectionString: "Host=postgres-db;Port=5432;Database=RepairPC;Username=postgres;Password=1234"
+  Minio__Bucket: "repairpc"
+  Minio__Endpoint: minio:9000
+  Minio__AccessKey: "repairpc"
+  Minio__SecretKey: "12341234"
+  Minio__Secure: "false"
+
+x-model: &model "OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M"
+
 services:
   repairpc.api:
     image: repairpc.api
@@ -15,19 +25,86 @@ services:
       minio:
         condition: service_healthy
     environment:
+      <<: *storage
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
-      DataAccess__ConnectionString: "Host=postgres-db;Port=5432;Database=RepairPC;Username=postgres;Password=1234"
-      Minio__Bucket: "repairpc"
-      Minio__Endpoint: minio:9000
-      Minio__AccessKey: "repairpc"
-      Minio__SecretKey: "12341234"
-      Minio__Secure: "false"
+
+  repairpc.worker:
+    image: repairpc.worker
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: RepairPC.RequestProcessingService/Dockerfile
+    environment:
+      <<: *storage
+      DOTNET_ENVIRONMENT: Production
+      Qwen__BaseUrl: http://qwen:8080
+      Qwen__ModelName: *model
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      qwen:
+        condition: service_healthy
+
+  qwen:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6d5152a83933fc808dc5e89f34839ad3fb3da41372d764382dafd2cb2e23565f
+    gpus: all
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9931:8080"
+    environment:
+      LLAMA_ARG_CORS_ORIGINS: "http://127.0.0.1:9931,http://localhost:9931"
+    volumes:
+      - type: bind
+        source: "${QWEN_MODEL_DIR:-${USERPROFILE:-${HOME}}/.cache/huggingface/hub/models--OpenUncensored--Qwen4-35B-A3B-Uncensored-GGUF/snapshots/81a0b3d826fcfb27cdc3a04ee91df94218a451d7}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - --model
+      - /models/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
+      - --mmproj
+      - /models/mmproj-Qwen4-35B-A3B-Uncensored-BF16.gguf
+      - --alias
+      - *model
+      - --ctx-size
+      - "16384"
+      - --parallel
+      - "1"
+      - --n-gpu-layers
+      - auto
+      - --n-predict
+      - "2048"
+      - --temp
+      - "0.2"
+      - --top-p
+      - "0.9"
+      - --reasoning
+      - "off"
+      - --no-cache-prompt
+      - --cache-ram
+      - "0"
+      - --no-repack
+      - --fit-target
+      - "2048"
+      - --threads
+      - "8"
+      # Allow the model to fetch signed image URLs from minio:9000.
+      - --media-allow-private-urls
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10m
+      retries: 5
 
   postgres-db:
     image: postgres:17
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_DB: "RepairPC"
       POSTGRES_USER: "postgres"

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Options;
 using System.Text.Json;
 using RepairPC.RequestProcessingService.Interfaces;
+using RepairPC.RequestProcessingService.Prompt;
 using RepairPC.RequestProcessingService.Qwen.Entities;
 using RepairPC.Shared.Exceptions;
 
@@ -58,19 +59,24 @@ internal sealed class QwenService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
-        var content = new List<MessageContent>(imageUrls.Count + 1)
+        var userContent = new List<MessageContent>(imageUrls.Count + 1)
         {
             MessageContent.FromText(message)
         };
 
-        content.AddRange(imageUrls.Select(MessageContent.FromImage));
+        userContent.AddRange(imageUrls.Select(MessageContent.FromImage));
 
         var request = new ChatRequest
         {
             Model = options.Value.ModelName,
             Messages =
             [
-                new ChatMessage("user", content)
+                new ChatMessage("system",
+                [
+                    MessageContent.FromText(PromptGenerator.SystemPrompt)
+                ]),
+
+                new ChatMessage("user", userContent)
             ]
         };
 
@@ -95,5 +101,10 @@ internal sealed class QwenService(
         {
             throw new DependencyUnavailableException("Qwen completion failed.", ex);
         }
+    }
+
+    public void Dispose()
+    {
+        httpClient.Dispose();
     }
 }

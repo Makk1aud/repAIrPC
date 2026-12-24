@@ -1,6 +1,6 @@
 ﻿namespace RepairPC.RequestProcessingService.Interfaces;
 
-public interface IQuestionProcessingService
+public interface IQuestionProcessingService : IDisposable
 {
     public Task<bool> IsReadyAsync(CancellationToken cancellationToken);
 

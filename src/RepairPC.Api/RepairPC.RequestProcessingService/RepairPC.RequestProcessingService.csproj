@@ -19,6 +19,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\RepairPC.Domain\RepairPC.Domain.csproj" />
+      <ProjectReference Include="..\RepairPC.Infrastructure\RepairPC.Infrastructure.csproj" />
       <ProjectReference Include="..\RepairPC.Shared\RepairPC.Shared.csproj" />
     </ItemGroup>
 

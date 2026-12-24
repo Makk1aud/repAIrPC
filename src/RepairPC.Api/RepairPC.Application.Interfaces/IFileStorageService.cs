@@ -1,6 +1,6 @@
 ﻿namespace RepairPC.Application.Interfaces;
 
-public interface IFileStorageService
+public interface IFileStorageService : IDisposable
 {
     public Task UploadFileAsync(string requestId, string fileName, Stream fileStream, CancellationToken cancellationToken);
     
