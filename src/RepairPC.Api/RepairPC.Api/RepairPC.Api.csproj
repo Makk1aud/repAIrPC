@@ -4,15 +4,24 @@
         <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
+        <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0"/>
+        <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
     </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\RepairPC.Application\RepairPC.Application.csproj" />
-      <ProjectReference Include="..\RepairPC.DataAccess.Implementation\RepairPC.DataAccess.Implementation.csproj" />
+      <ProjectReference Include="..\RepairPC.Infrastructure\RepairPC.Infrastructure.csproj" />
+      <ProjectReference Include="..\RepairPC.Shared\RepairPC.Shared.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Include="..\.dockerignore">
+        <Link>.dockerignore</Link>
+      </Content>
     </ItemGroup>
     
 

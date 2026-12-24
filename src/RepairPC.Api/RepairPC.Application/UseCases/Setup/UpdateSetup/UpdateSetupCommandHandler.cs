@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RepairPC.Application.Contracts.Setup;
 using RepairPC.Application.Mapper;
 using RepairPC.DataAccess;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Application.UseCases.Setup.UpdateSetup;
 
@@ -20,7 +21,7 @@ internal sealed class UpdateSetupCommandHandler : IRequestHandler<UpdateSetupCom
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var updatedSetup = await dbContext.Setups
             .SingleOrDefaultAsync(x => x.SetupId == request.SetupId, cancellationToken)
-            ?? throw new Exception($"Setup with id {request.SetupId} not found");
+            ?? throw new NotFoundException($"Setup with id {request.SetupId} was not found");
 
         request.SetupForManipulation.ToSetup(updatedSetup);
         await dbContext.SaveChangesAsync(cancellationToken);

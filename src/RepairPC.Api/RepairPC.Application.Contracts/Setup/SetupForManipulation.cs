@@ -1,6 +1,7 @@
-﻿namespace RepairPC.Application.Contracts.Setup;
+﻿using System.ComponentModel.DataAnnotations;
 
-public record class SetupForManipulation(string GpuName, string CpuName)
-{
-    
-}
+namespace RepairPC.Application.Contracts.Setup;
+
+public record class SetupForManipulation(
+    [MaxLength(128)] string GpuName,
+    [MaxLength(128)] string CpuName);

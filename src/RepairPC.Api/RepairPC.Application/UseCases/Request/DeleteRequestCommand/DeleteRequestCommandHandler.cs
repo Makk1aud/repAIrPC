@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using RepairPC.DataAccess;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Application.UseCases.Request.DeleteRequestCommand;
 
@@ -19,7 +20,7 @@ internal sealed class DeleteRequestCommandHandler : IRequestHandler<DeleteReques
         
         var requestForDelete = await dbContext.Requests
             .SingleOrDefaultAsync(r => r.RequestId == request.ReqeustId, cancellationToken)
-            ?? throw new Exception($"request with id {request.ReqeustId} was not found");
+            ?? throw new NotFoundException($"Request with id {request.ReqeustId} was not found");
         
         dbContext.Requests.Remove(requestForDelete);
         await dbContext.SaveChangesAsync(cancellationToken);

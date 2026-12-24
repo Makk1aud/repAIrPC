@@ -35,24 +35,24 @@ public static class DomainToDtoMappers
         {
             RequestId = request.RequestId,
             CreationDate = request.CreationDate,
+            Status = request.Status.ToString(),
+            AnswerDate = request.AnswerDate,
             QuestionBody = request.QuestionBody,
             AnswerBody = request.AnswerBody,
             SetupResponse = request.Setup.ToSetupResponse()
         };
 
     public static Request ToRequest(this RequestForCreation requestForCreation) =>
-        new Request()
+        new Request
         {
             QuestionBody = requestForCreation.QuestionBody,
-            AnswerBody = requestForCreation.AnswerBody,
-            CreationDate = requestForCreation.CreationDate,
+            CreationDate = DateTime.UtcNow,
             SetupId = requestForCreation.SetupId
         };
 
     public static Request ToRequest(this RequestForUpdate requestForUpdate, Request updatingRequest)
     {
         updatingRequest.QuestionBody = requestForUpdate.QuestionBody;
-        updatingRequest.AnswerBody = requestForUpdate.AnswerBody;
         updatingRequest.SetupId = requestForUpdate.SetupId;
         return updatingRequest;
     }

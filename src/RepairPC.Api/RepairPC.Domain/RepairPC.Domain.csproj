@@ -6,4 +6,9 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="RepairPC.RequestProcessingService" />
+        <ProjectReference Include="..\RepairPC.Shared\RepairPC.Shared.csproj" />
+    </ItemGroup>
+
 </Project>

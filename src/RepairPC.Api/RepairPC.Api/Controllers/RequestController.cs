@@ -6,6 +6,7 @@ using RepairPC.Application.UseCases.Request.DeleteRequestCommand;
 using RepairPC.Application.UseCases.Request.GetListOfRequests;
 using RepairPC.Application.UseCases.Request.GetRequestByIdQuery;
 using RepairPC.Application.UseCases.Request.UpdateRequestCommand;
+using RepairPC.Shared.Exceptions;
 
 namespace RepairPC.Api.Controllers;
 
@@ -34,10 +35,20 @@ public class RequestController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddRequest([FromBody] RequestForCreation requestForCreation,
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> AddRequest(
+        [FromForm] RequestForCreation requestForCreation,
+        [FromForm] IFormFileCollection? files,
         CancellationToken cancellationToken)
     {
-        var createdRequest = await _sender.Send(new AddRequestCommand(){RequestForCreation =  requestForCreation}, cancellationToken);
+        if (files?.Count > 3)
+            throw new RequestValidationException("A request can contain at most three files.");
+        
+        var createdRequest = await _sender.Send(new AddRequestCommand()
+        {
+            RequestForCreation =  requestForCreation,
+            Files = files 
+        }, cancellationToken);
         return CreatedAtAction(nameof(GetRequestById), new {requestId = createdRequest.RequestId}, createdRequest);
     }
 
@@ -58,4 +69,5 @@ public class RequestController : ControllerBase
         await _sender.Send(new DeleteRequestCommand() { ReqeustId = requestId }, cancellationToken);
         return NoContent();
     }
+
 }

@@ -1,14 +1,11 @@
-﻿using RepairPC.Application.Contracts.Setup;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace RepairPC.Application.Contracts.Request;
 
 public class RequestForCreation
 {
-    public DateTime CreationDate = DateTime.UtcNow;
-    
-    public required string QuestionBody {get;init;}
-    
-    public string? AnswerBody { get; init; }
+    [MaxLength(1000)]
+    public required string QuestionBody { get; init; }
     
     public required Guid SetupId { get; init; }
 }

@@ -16,7 +16,7 @@ partial class RepairPcContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216071733_Initial";
+    public override string LastMigrationId => "20261223080837_StoreRequestStatusAsText";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -38,6 +38,9 @@ partial class RepairPcContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
 
+                b.Property<DateTime?>("AnswerDate")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTime>("CreationDate")
                     .HasColumnType("timestamp with time zone");
 
@@ -49,9 +52,18 @@ partial class RepairPcContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("SetupId")
                     .HasColumnType("uuid");
 
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasDefaultValue("Pending");
+
                 b.HasKey("RequestId");
 
                 b.HasIndex("SetupId");
+
+                b.HasIndex("Status", "CreationDate");
 
                 b.ToTable("Requests", "RepairPC");
             });
