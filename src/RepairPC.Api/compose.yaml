@@ -9,6 +9,21 @@ x-storage: &storage
 x-model: &model "OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M"
 
 services:
+  repairpc.web:
+    image: repairpc.web
+    build:
+      context: ../RepairPC.Web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - repairpc.api
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
   repairpc.api:
     image: repairpc.api
     container_name: Repair-PC
@@ -136,7 +151,4 @@ services:
       retries: 10
       start_period: 5s
     volumes:
-      - minio_data:/bitnami/minio/data
-
-volumes:
-  minio_data:
+      - ./minio_data:/bitnami/minio/data

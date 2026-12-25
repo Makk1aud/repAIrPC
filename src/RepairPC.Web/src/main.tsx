@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createTicket, readTicket, validId, type Ticket } from './api'
+import { Attachments } from './attachments'
 
 function NewRequest() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [count, setCount] = useState(0)
+  const [files, setFiles] = useState<File[]>([])
+  const [checking, setChecking] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || checking) return
     const data = new FormData(event.currentTarget)
     const value = (name: string) => String(data.get(name) ?? '').trim()
     const cpuName = value('cpuName')
@@ -22,10 +25,12 @@ function NewRequest() {
     setBusy(true)
     setError('')
     try {
-      const ticket = await createTicket({ cpuName, gpuName }, question)
+      const ticket = await createTicket({ cpuName, gpuName }, question, files)
       location.hash = 'ticket/' + ticket.requestId
-    } catch {
-      setError('Не удалось подтвердить отправку. Проверьте подключение к серверу.')
+    } catch (err) {
+      setError(err instanceof Error && err.message === '413'
+        ? 'Слишком большой объём вложений. Уменьшите размер изображений.'
+        : 'Не удалось подтвердить отправку. Проверьте подключение к серверу.')
     } finally {
       setBusy(false)
     }
@@ -51,10 +56,11 @@ function NewRequest() {
       <textarea aria-label="Описание проблемы" onChange={e => setCount(e.target.value.length)} name="questionBody" required maxLength={1000} placeholder="Расскажите, что произошло, когда появилась проблема и что вы уже пробовали сделать…"></textarea>
       <small id="count">{count} / 1000</small>
     </div>
+    <Attachments files={files} onChange={setFiles} disabled={busy || checking} onChecking={setChecking} />
     <p role="alert">{error}</p>
     <div className="actions">
       <small><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>После отправки вы получите ID заявки</small>
-      <button disabled={busy}>{busy ? "Отправляем…" : "Отправить заявку"} <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      <button disabled={busy || checking}>{busy ? "Отправляем…" : checking ? "Проверяем фото…" : "Отправить заявку"} <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     </div>
   </form>
 }

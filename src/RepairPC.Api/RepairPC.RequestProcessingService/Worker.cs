@@ -7,20 +7,37 @@ using RepairPC.RequestProcessingService.Prompt;
 
 namespace RepairPC.RequestProcessingService;
 
-public class Worker(
-    ILogger<Worker> logger,
-    IServiceScopeFactory scopeFactory,
-    IDbContextFactory<RepairPcContext> dbContextFactory) : BackgroundService
+public class Worker : BackgroundService
 {
+    private readonly ILogger<Worker> _logger;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IDbContextFactory<RepairPcContext> _dbContextFactory;
+    private readonly IFileStorageService _fileStorageService;
+    
+    public Worker(
+        ILogger<Worker> logger,
+        IServiceScopeFactory scopeFactory,
+        IDbContextFactory<RepairPcContext> dbContextFactory)
+    {
+        _logger = logger;
+        _scopeFactory = scopeFactory;
+        _dbContextFactory = dbContextFactory;
+        _fileStorageService = scopeFactory.CreateScope().ServiceProvider.GetRequiredService<IFileStorageService>();
+    }
+    
+    
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {
+            Request? request = null;
+            await using var dbContext = await _dbContextFactory
+                .CreateDbContextAsync(stoppingToken);
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
+                await using var scope = _scopeFactory.CreateAsyncScope();
 
-                var questionProcessingService = scope.ServiceProvider
+                using var questionProcessingService = scope.ServiceProvider
                     .GetRequiredService<IQuestionProcessingService>();
 
                 if (!await questionProcessingService.IsReadyAsync(stoppingToken))
@@ -29,10 +46,8 @@ public class Worker(
                     continue;
                 }
 
-                await using var dbContext = await dbContextFactory
-                    .CreateDbContextAsync(stoppingToken);
 
-                var request = await dbContext.Requests
+                request = await dbContext.Requests
                     .Include(x => x.Setup)
                     .Where(x => x.Status == RequestStatus.Pending)
                     .OrderBy(x => x.CreationDate)
@@ -48,7 +63,6 @@ public class Worker(
                 await ProcessAsync(
                     request,
                     questionProcessingService,
-                    scope,
                     dbContext,
                     stoppingToken);
             }
@@ -59,8 +73,10 @@ public class Worker(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Request processing failed");
-
+                _logger.LogError(ex, "Request processing failed");
+                request?.MarkFailed();
+                await dbContext.SaveChangesAsync(stoppingToken);
+                
                 await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
             }
         }
@@ -69,24 +85,22 @@ public class Worker(
     private async Task ProcessAsync(
         Request request,
         IQuestionProcessingService questionProcessingService,
-        AsyncServiceScope scope,
         DbContext dbContext,
         CancellationToken cancellationToken)
     {
         request.StartProcessing();
         await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Starting processing request with id {RequestId}", request.RequestId);
+        _logger.LogInformation("Starting processing request with id {RequestId}", request.RequestId);
         
         var promptQuestion = PromptGenerator.GenerateUserPrompt(request.QuestionBody, request.Setup.CpuName, request.Setup.GpuName);
         
-        using var storageService = scope.ServiceProvider.GetRequiredService<IFileStorageService>();
-        var imageUrls = await storageService
+        var imageUrls = await _fileStorageService
             .GetPresignedUrlsFromFolderAsync(request.RequestId.ToString(), cancellationToken);
         
         var answer = await questionProcessingService.SendMessageAsync(promptQuestion, imageUrls, cancellationToken);
         
         request.SetAnswer(answer);
         await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Finished processing request with id {RequestId}", request.RequestId);
+        _logger.LogInformation("Finished processing request with id {RequestId}", request.RequestId);
     }
 }
